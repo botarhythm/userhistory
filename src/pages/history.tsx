@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiff } from '../contexts/LiffContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { apiFetch } from '../utils/api';
 
 interface HistoryRecord {
   id: string;
@@ -45,7 +46,7 @@ const HistoryPage: React.FC = () => {
 
     try {
       console.log('Fetching history for user:', user.userId);
-      const response = await fetch(`/api/history/${user.userId}?includeUsage=false`);
+      const response = await apiFetch(`/api/history/${user.userId}?includeUsage=false`);
 
       if (response.ok) {
         const data = await response.json();
@@ -94,7 +95,7 @@ const HistoryPage: React.FC = () => {
 
     try {
       console.log('Updating history record:', recordId, 'for user:', user.userId);
-      const response = await fetch(`/api/history/${recordId}`, {
+      const response = await apiFetch(`/api/history/${recordId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -140,7 +141,7 @@ const HistoryPage: React.FC = () => {
 
     try {
       console.log('Deleting history record:', recordId, 'for user:', user.userId);
-      const response = await fetch(`/api/history/${recordId}`, {
+      const response = await apiFetch(`/api/history/${recordId}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

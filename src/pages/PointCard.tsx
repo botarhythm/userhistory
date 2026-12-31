@@ -22,6 +22,7 @@ interface PointStatus {
 }
 
 import { MEMBER_RANKS, getRank } from '../utils/ranks';
+import { apiFetch } from '../utils/api';
 
 interface HistoryRecord {
     id: string;
@@ -46,7 +47,7 @@ const PointCard: React.FC = () => {
 
     const fetchPointStatus = async (userId: string) => {
         try {
-            const res = await fetch(`/api/points/status/${userId}`);
+            const res = await apiFetch(`/api/points/status/${userId}`);
             if (res.ok) {
                 const data = await res.json();
                 setStatus(data);
@@ -60,7 +61,7 @@ const PointCard: React.FC = () => {
 
     const fetchRecentHistory = async (userId: string) => {
         try {
-            const res = await fetch(`/api/history/${userId}?limit=3`);
+            const res = await apiFetch(`/api/history/${userId}?limit=3`);
             if (res.ok) {
                 const data = await res.json();
                 setRecentHistory(data.history || []);
@@ -111,7 +112,7 @@ const PointCard: React.FC = () => {
         setConfirmModal(prev => ({ ...prev, isOpen: false }));
 
         try {
-            const res = await fetch('/api/points/redeem', {
+            const res = await apiFetch('/api/points/redeem', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ lineUserId: user?.userId, rewardType })

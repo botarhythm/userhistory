@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import pointsRouter from './src/api/points.js';
 import adminRouter from './src/api/admin.js';
+import { requireLogin, requireSelf } from './src/api/auth.js';
 
 dotenv.config();
 
@@ -101,13 +102,13 @@ app.get('/health', (_req, res) => {
 });
 
 // LINEミニアプリ用API - ユーザー検索
-app.get('/api/user/:lineUid', async (req, res) => {
+app.get('/api/user/:lineUid', requireLogin, requireSelf(req => req.params['lineUid']), async (req, res) => {
   if (!notionAPI) {
     return res.status(503).json({ error: 'Notion API not configured' });
   }
 
   try {
-    const { lineUid } = req.params;
+    const lineUid = req.params['lineUid'] as string;
     log('user_lookup', { lineUid }, 'User lookup requested');
 
     const customer = await notionAPI.findCustomerByLineUid(lineUid);
@@ -127,14 +128,14 @@ app.get('/api/user/:lineUid', async (req, res) => {
       });
     }
   } catch (error) {
-    log('user_lookup_error', { lineUid: req.params.lineUid, error: error instanceof Error ? error.message : String(error) }, 'User lookup failed');
+    log('user_lookup_error', { lineUid: req.params['lineUid'], error: error instanceof Error ? error.message : String(error) }, 'User lookup failed');
     console.error('User fetch error:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
 // 来店チェックインAPI
-app.post('/api/checkin', async (req, res) => {
+app.post('/api/checkin', requireLogin, requireSelf(req => req.body?.lineUid), async (req, res) => {
   if (!notionAPI) {
     return res.status(503).json({ error: 'Notion API not configured' });
   }
@@ -173,7 +174,7 @@ app.post('/api/checkin', async (req, res) => {
 });
 
 // 購入履歴API
-app.post('/api/purchase', async (req, res) => {
+app.post('/api/purchase', requireLogin, requireSelf(req => req.body?.lineUid), async (req, res) => {
   if (!notionAPI) {
     return res.status(503).json({ error: 'Notion API not configured' });
   }
@@ -259,13 +260,13 @@ app.post('/api/purchase', async (req, res) => {
 });
 
 // 履歴取得API
-app.get('/api/history/:lineUid', async (req, res) => {
+app.get('/api/history/:lineUid', requireLogin, requireSelf(req => req.params['lineUid']), async (req, res) => {
   if (!notionAPI) {
     return res.status(503).json({ error: 'Notion API not configured' });
   }
 
   try {
-    const { lineUid } = req.params;
+    const lineUid = req.params['lineUid'] as string;
     const { type, limit = 10 } = req.query;
     const limitNum = parseInt(limit as string);
 
@@ -346,23 +347,28 @@ app.get('/api/history/:lineUid', async (req, res) => {
       history: limitedHistory
     });
   } catch (error) {
-    log('history_error', { lineUid: req.params.lineUid, error: error instanceof Error ? error.message : String(error) }, 'History fetch failed');
+    log('history_error', { lineUid: req.params['lineUid'], error: error instanceof Error ? error.message : String(error) }, 'History fetch failed');
     console.error('History fetch error:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
 // 履歴編集API
-app.patch('/api/history/:historyId', async (req, res) => {
+app.patch('/api/history/:historyId', requireLogin, async (req, res) => {
   if (!notionAPI) {
     return res.status(503).json({ error: 'Notion API not configured' });
   }
 
   try {
-    const { historyId } = req.params;
+    const historyId = req.params['historyId'] as string;
     const { memo, productName } = req.body;
 
     log('history_update_request', { historyId, memo, productName }, 'History update request received');
+
+    // 本人の記録だけを直せる（他人の記録かどうかは区別せずに返す）
+    if (!(await notionAPI.isHistoryOwnedBy(historyId, res.locals['lineUid']))) {
+      return res.status(404).json({ error: 'History record not found' });
+    }
 
     // 履歴を更新
     const updatedHistory = await notionAPI.updateHistory(historyId, { memo, productName });
@@ -380,22 +386,27 @@ app.patch('/api/history/:historyId', async (req, res) => {
       history: updatedHistory
     });
   } catch (error) {
-    log('history_update_error', { historyId: req.params.historyId, error: error instanceof Error ? error.message : String(error) }, 'History update failed');
+    log('history_update_error', { historyId: req.params['historyId'], error: error instanceof Error ? error.message : String(error) }, 'History update failed');
     console.error('History update error:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
 // 履歴削除API
-app.delete('/api/history/:historyId', async (req, res) => {
+app.delete('/api/history/:historyId', requireLogin, async (req, res) => {
   if (!notionAPI) {
     return res.status(503).json({ error: 'Notion API not configured' });
   }
 
   try {
-    const { historyId } = req.params;
+    const historyId = req.params['historyId'] as string;
 
     log('history_delete_request', { historyId }, 'History delete request received');
+
+    // 本人の記録だけを消せる（他人の記録かどうかは区別せずに返す）
+    if (!(await notionAPI.isHistoryOwnedBy(historyId, res.locals['lineUid']))) {
+      return res.status(404).json({ error: 'History record not found' });
+    }
 
     // 履歴を削除
     const success = await notionAPI.deleteHistory(historyId);
@@ -412,7 +423,7 @@ app.delete('/api/history/:historyId', async (req, res) => {
       message: 'History deleted successfully'
     });
   } catch (error) {
-    log('history_delete_error', { historyId: req.params.historyId, error: error instanceof Error ? error.message : String(error) }, 'History deletion failed');
+    log('history_delete_error', { historyId: req.params['historyId'], error: error instanceof Error ? error.message : String(error) }, 'History deletion failed');
     console.error('History delete error:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }

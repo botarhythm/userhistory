@@ -1,5 +1,11 @@
 import '@testing-library/jest-dom';
 
+// LIFF SDK のモック（API を呼ぶときのトークン）
+jest.mock('@line/liff', () => ({
+    __esModule: true,
+    default: { getAccessToken: () => 'test-token' }
+}));
+
 // fetch のモック
 global.fetch = jest.fn() as jest.MockedFunction<typeof fetch>;
 

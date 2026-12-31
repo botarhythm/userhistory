@@ -3,6 +3,7 @@ import { Html5Qrcode } from 'html5-qrcode';
 import { useNavigate } from 'react-router-dom';
 import { useLiff } from '../contexts/LiffContext';
 import { isAccessAllowed } from '../config/permissions';
+import { apiFetch } from '../utils/api';
 
 const QRScanner: React.FC = () => {
     const navigate = useNavigate();
@@ -125,7 +126,7 @@ const QRScanner: React.FC = () => {
         }
 
         try {
-            const response = await fetch('/api/points/earn', {
+            const response = await apiFetch('/api/points/earn', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

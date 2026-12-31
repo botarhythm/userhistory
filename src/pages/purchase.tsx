@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiff } from '../contexts/LiffContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { apiFetch } from '../utils/api';
 
 interface Product {
   id: string;
@@ -31,7 +32,7 @@ const PurchasePage: React.FC = () => {
   const fetchProducts = async () => {
     try {
       console.log('Fetching products...');
-      const response = await fetch('/api/products');
+      const response = await apiFetch('/api/products');
       if (response.ok) {
         const data = await response.json();
         console.log('Products fetched:', data);
@@ -99,7 +100,7 @@ const PurchasePage: React.FC = () => {
         return;
       }
 
-      const response = await fetch('/api/purchase', {
+      const response = await apiFetch('/api/purchase', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
