@@ -603,16 +603,9 @@ app.get('*', (req, res) => {
     return res.status(404).json({ error: 'API endpoint not found' });
   }
 
-  // 静的ファイルの存在確認
-  const staticPath = path.join(__dirname, 'public', req.path);
   const indexPath = path.join(__dirname, 'public', 'index.html');
 
-  // ファイルが存在する場合は静的ファイルを配信
-  if (fs.existsSync(staticPath) && !req.path.endsWith('/')) {
-    log('static_file_served', { path: req.path }, 'Serving static file');
-    return res.sendFile(staticPath);
-  }
-
+  // 静的ファイルは上の express.static だけが配信する（public の外を読ませないため）
   // それ以外はSPAのindex.htmlを配信
   if (fs.existsSync(indexPath)) {
     log('spa_fallback', { path: req.path }, 'Serving SPA fallback');

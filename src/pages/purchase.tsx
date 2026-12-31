@@ -29,10 +29,11 @@ const PurchasePage: React.FC = () => {
     fetchProducts();
   }, []);
 
+  // LIFF の初期化より先に動くため、ログイン情報を付けずに公開の API を呼ぶ
   const fetchProducts = async () => {
     try {
       console.log('Fetching products...');
-      const response = await apiFetch('/api/products');
+      const response = await fetch('/api/products');
       if (response.ok) {
         const data = await response.json();
         console.log('Products fetched:', data);
