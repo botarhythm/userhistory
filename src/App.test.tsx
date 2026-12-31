@@ -8,6 +8,7 @@ jest.mock('@line/liff', () => ({
     init: jest.fn().mockResolvedValue(undefined),
     isInClient: jest.fn().mockReturnValue(false),
     isLoggedIn: jest.fn().mockReturnValue(true),
+    getAccessToken: jest.fn().mockReturnValue('test-token'),
     getProfile: jest.fn().mockResolvedValue({
       userId: 'test-user-id',
       displayName: 'Test User',

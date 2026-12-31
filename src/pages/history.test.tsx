@@ -103,7 +103,7 @@ describe('History', () => {
     );
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith('/api/history/test-user-id?includeUsage=false');
+      expect(mockFetch).toHaveBeenCalledWith('/api/history/test-user-id?includeUsage=false', { headers: { Authorization: 'Bearer test-token' } });
     });
 
     await waitFor(() => {

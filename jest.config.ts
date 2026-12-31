@@ -7,6 +7,8 @@ const config: Config.InitialOptions = {
     moduleNameMapper: {
         // import.meta を含む src/config/env.ts をテスト用の値に差し替える
         '^(\\.{1,2}/)+config/env$': '<rootDir>/src/test/env.mock.ts',
+        // サーバー側の ESM の import（./x.js）を .ts に読み替える
+        '^(\\.{1,2}/.*)\\.js$': '$1',
         '^@/(.*)$': '<rootDir>/src/$1',
         '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     },

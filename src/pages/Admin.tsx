@@ -3,6 +3,7 @@ import { useLiff } from '../contexts/LiffContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isAccessAllowed } from '../config/permissions';
 import { getRank } from '../utils/ranks';
+import { apiFetch } from '../utils/api';
 
 interface Customer {
     id: string;
@@ -55,7 +56,7 @@ const Admin: React.FC = () => {
     const fetchCustomers = async () => {
         try {
             setLoading(true);
-            const res = await fetch('/api/points/admin/customers');
+            const res = await apiFetch('/api/points/admin/customers');
             if (res.ok) {
                 const data = await res.json();
                 setCustomers(data.customers);
@@ -73,7 +74,7 @@ const Admin: React.FC = () => {
     const fetchCustomerDetails = async (lineUid: string) => {
         try {
             setStatusLoading(true);
-            const res = await fetch(`/api/points/status/${lineUid}`);
+            const res = await apiFetch(`/api/points/status/${lineUid}`);
             if (res.ok) {
                 const data = await res.json();
                 setDetailedStatus(data);
@@ -90,11 +91,10 @@ const Admin: React.FC = () => {
 
         try {
             setIsSubmitting(true);
-            const res = await fetch('/api/points/admin/adjust', {
+            const res = await apiFetch('/api/points/admin/adjust', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    adminUserId: user?.userId,
                     targetCustomerId: selectedCustomer.id,
                     amount: adjustAmount,
                     reason: adjustReason || 'Admin Adjustment'

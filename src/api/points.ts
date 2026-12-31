@@ -1,6 +1,7 @@
 import express from 'express';
 import { NotionPointsAPI } from './notion-points.js';
 import { validateLocation } from '../utils/location.js';
+import { requireLogin, requireAdmin, requireSelf } from './auth.js';
 import { EarnPointsRequest, RedeemRewardRequest } from '../types/points.js';
 
 const router = express.Router();
@@ -49,9 +50,9 @@ router.get('/rewards', async (req, res): Promise<void> => {
 });
 
 // GET /api/points/status/:lineUserId - Get user point status
-router.get('/status/:lineUserId', async (req, res): Promise<void> => {
+router.get('/status/:lineUserId', requireLogin, requireSelf(req => req.params['lineUserId'], { allowAdmin: true }), async (req, res): Promise<void> => {
     try {
-        const { lineUserId } = req.params;
+        const lineUserId = req.params['lineUserId'] as string;
         const customer = await notionPoints.findCustomerByLineUid(lineUserId);
 
         if (!customer) {
@@ -236,7 +237,7 @@ router.get('/status/:lineUserId', async (req, res): Promise<void> => {
 });
 
 // Redeem Reward
-router.post('/redeem', async (req: any, res: any) => {
+router.post('/redeem', requireLogin, requireSelf(req => req.body?.lineUserId), async (req: any, res: any) => {
     try {
         const { lineUserId, rewardType } = req.body; // rewardType: 'reward_coffee' or 'reward_beans'
 
@@ -318,7 +319,7 @@ router.post('/redeem', async (req: any, res: any) => {
 });
 
 // POST /api/points/earn - Earn points
-router.post('/earn', async (req, res): Promise<void> => {
+router.post('/earn', requireLogin, requireSelf(req => req.body?.lineUserId), async (req, res): Promise<void> => {
     try {
         const { lineUserId, storeId, latitude, longitude, qrToken } = req.body as EarnPointsRequest;
 
@@ -393,16 +394,9 @@ router.post('/earn', async (req, res): Promise<void> => {
 
 
 // POST /api/points/admin/adjust - Adjust points manually
-router.post('/admin/adjust', async (req: express.Request, res: express.Response): Promise<void> => {
+router.post('/admin/adjust', requireLogin, requireAdmin, async (req: express.Request, res: express.Response): Promise<void> => {
     try {
-        const { adminUserId, targetCustomerId, amount, reason } = req.body;
-
-        // Simple Admin Check (In production, use middleware / secure tokens)
-        // Hardcoded admin ID as provided by user
-        if (adminUserId !== 'Ue62b450adbd58fca10963f1c243322dd') {
-            res.status(403).json({ error: 'Unauthorized: Not an admin' });
-            return;
-        }
+        const { targetCustomerId, amount, reason } = req.body;
 
         if (!targetCustomerId || amount === 0) {
             res.status(400).json({ error: 'Invalid parameters' });
@@ -428,13 +422,8 @@ router.post('/admin/adjust', async (req: express.Request, res: express.Response)
 });
 
 // GET /api/points/admin/customers - Get all customers for admin
-router.get('/admin/customers', async (req: express.Request, res: express.Response): Promise<void> => {
+router.get('/admin/customers', requireLogin, requireAdmin, async (req: express.Request, res: express.Response): Promise<void> => {
     try {
-        // In a real app, verify admin session here too. 
-        // For this MVP, we rely on the implementation assuming it's called from the authenticated Admin UI.
-        // Or we can require a header. For simplicity now, open endpoint but practically obscure.
-        // Ideally pass admin ID in header.
-
         const customers = await notionPoints.getAllCustomers();
         res.json({ customers });
     } catch (error) {

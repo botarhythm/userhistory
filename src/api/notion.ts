@@ -565,6 +565,23 @@ export class NotionAPI {
     });
   }
 
+  /** 記録が履歴 DB のもので、その LINE ユーザーに紐づいているか。確認できなければ false */
+  async isHistoryOwnedBy(historyId: string, lineUid: string): Promise<boolean> {
+    try {
+      const customer = await this.findCustomerByLineUid(lineUid);
+      if (!customer) return false;
+      const page = await this.client.pages.retrieve({ page_id: historyId }) as any;
+      const same = (a?: string, b?: string) => !!a && !!b && a.replace(/-/g, '') === b.replace(/-/g, '');
+      if (!same(page.parent?.database_id, this.historyDatabaseId)) return false;
+      return Object.values(page.properties).some((p: any) =>
+        p.type === 'relation' && p.relation.some((r: any) => same(r.id, customer.id))
+      );
+    } catch (error) {
+      console.error('History ownership check failed:', error);
+      return false;
+    }
+  }
+
   // 履歴を更新
   async updateHistory(historyId: string, updates: { memo?: string; productName?: string }): Promise<HistoryRecord | null> {
     try {

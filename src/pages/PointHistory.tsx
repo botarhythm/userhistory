@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLiff } from '../contexts/LiffContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { apiFetch } from '../utils/api';
 
 interface HistoryRecord {
     id: string;
@@ -42,7 +43,7 @@ const PointHistory: React.FC = () => {
         try {
             console.log('Fetching point history for user:', user.userId);
             // includeUsage=true to get point transactions
-            const response = await fetch(`/api/history/${user.userId}?includeUsage=true`);
+            const response = await apiFetch(`/api/history/${user.userId}?includeUsage=true`);
 
             if (response.ok) {
                 const data = await response.json();

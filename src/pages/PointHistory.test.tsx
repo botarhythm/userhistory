@@ -116,7 +116,7 @@ describe('PointHistory', () => {
         );
 
         await waitFor(() => {
-            expect(mockFetch).toHaveBeenCalledWith('/api/history/test-user-id?includeUsage=true');
+            expect(mockFetch).toHaveBeenCalledWith('/api/history/test-user-id?includeUsage=true', { headers: { Authorization: 'Bearer test-token' } });
         });
 
         await waitFor(() => {

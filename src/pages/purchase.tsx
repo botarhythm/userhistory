@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiff } from '../contexts/LiffContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { apiFetch } from '../utils/api';
 
 interface Product {
   id: string;
@@ -28,6 +29,7 @@ const PurchasePage: React.FC = () => {
     fetchProducts();
   }, []);
 
+  // LIFF の初期化より先に動くため、ログイン情報を付けずに公開の API を呼ぶ
   const fetchProducts = async () => {
     try {
       console.log('Fetching products...');
@@ -99,7 +101,7 @@ const PurchasePage: React.FC = () => {
         return;
       }
 
-      const response = await fetch('/api/purchase', {
+      const response = await apiFetch('/api/purchase', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
